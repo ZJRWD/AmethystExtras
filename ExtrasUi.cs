@@ -1,0 +1,466 @@
+using System;
+using UnityEngine;
+using AmethystExtras.Patches;
+using BepInEx.Configuration;
+
+namespace AmethystExtras;
+
+internal static class ExtrasUi
+{
+	internal static bool Open;
+
+	internal static bool AmethystOpened;
+
+	private static ConfigEntry<float> _cfgX;
+
+	private static ConfigEntry<float> _cfgY;
+	private static float _openAx;
+	private static float _openAv;
+	private static bool _wasOpen;
+
+	private static Rect _win = new Rect(330f, 90f, 560f, 660f);
+
+	private static Vector2 _playerScroll;
+
+	private static float _btnX = 18f;
+
+	private static float _btnY = 18f;
+
+	private static bool _btnDown;
+
+	private static bool _btnDrag;
+
+	private static Vector2 _btnGrab;
+
+	private static Vector2 _btnDownPos;
+
+	private static bool _winDown;
+
+	private static Vector2 _winGrab;
+
+	private static GUIStyle _title;
+
+	private static GUIStyle _section;
+
+	private static GUIStyle _label;
+
+	private static GUIStyle _small;
+
+	private static GUIStyle _row;
+
+	internal static void Init(ConfigEntry<float> x, ConfigEntry<float> y)
+	{
+		_cfgX = x;
+		_cfgY = y;
+		if (_cfgX != null) _btnX = Mathf.Clamp(_cfgX.Value, 2f, Mathf.Max(2f, (float)Screen.width - 142f));
+		if (_cfgY != null) _btnY = Mathf.Clamp(_cfgY.Value, 2f, Mathf.Max(2f, (float)Screen.height - 46f));
+	}
+
+	internal static void OpenPanel()
+	{
+		Open = true;
+		_openAx = 0f;
+		_openAv = 0f;
+	}
+
+	internal static void UpdateAnimation()
+	{
+		float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+		if (dt <= 0f) return;
+		int steps = ((dt > 0.02f) ? 3 : 1);
+		float h = dt / (float)steps;
+		for (int i = 0; i < steps; i++)
+		{
+			_openAv += (260f * (1f - _openAx) - 17.5f * _openAv) * h;
+			_openAx += _openAv * h;
+		}
+		if (_openAx > 1f) { _openAx = 1f; _openAv = 0f; }
+	}
+
+	private static float SmoothSat(float x)
+	{
+		x = Mathf.Clamp01(x);
+		return x * x * (3f - 2f * x);
+	}
+
+	private static Color A(Color c, float a)
+	{
+		return new Color(c.r, c.g, c.b, a);
+	}
+
+	private static Rect ButtonRect()
+	{
+		return new Rect(_btnX, _btnY, 140f, 44f);
+	}
+
+	private static Rect WindowRect()
+	{
+		return _win;
+	}
+
+	private static void EnsureStyles()
+	{
+		if (_title == null)
+		{
+			AmethystPalette p = AmethystStyle.Current;
+			_title = new GUIStyle(GUI.skin.label);
+			_title.alignment = TextAnchor.MiddleLeft;
+			_title.fontStyle = FontStyle.Bold;
+			_title.fontSize = 22;
+			_title.normal.textColor = p.Text;
+			_section = new GUIStyle(GUI.skin.label);
+			_section.fontStyle = FontStyle.Bold;
+			_section.fontSize = 16;
+			_section.normal.textColor = p.Text;
+			_label = new GUIStyle(GUI.skin.label);
+			_label.fontSize = 15;
+			_label.normal.textColor = p.Text;
+			_small = new GUIStyle(GUI.skin.label);
+			_small.alignment = TextAnchor.MiddleCenter;
+			_small.fontStyle = FontStyle.Bold;
+			_small.fontSize = 15;
+			_row = new GUIStyle(GUI.skin.label);
+			_row.alignment = TextAnchor.MiddleLeft;
+			_row.fontSize = 15;
+			_row.normal.textColor = p.Text;
+		}
+	}
+
+	internal static void UpdateButton()
+	{
+		try
+		{
+			EnsureStyles();
+			UpdateAnimation();
+			if (Open && Input.GetKeyDown(KeyCode.Escape))
+			{
+				Open = false;
+			}
+			if (Open || AmethystOpened)
+			{
+				_btnDown = false;
+				_btnDrag = false;
+				return;
+			}
+			Vector2 mouse = Input.mousePosition;
+			Vector2 gui = new Vector2(mouse.x, (float)Screen.height - mouse.y);
+			Rect r = ButtonRect();
+			if (Input.GetMouseButtonDown(0) && r.Contains(gui))
+			{
+				_btnDown = true;
+				_btnDrag = false;
+				_btnGrab = gui - new Vector2(r.x, r.y);
+				_btnDownPos = gui;
+			}
+			if (!_btnDown)
+			{
+				return;
+			}
+			if (Input.GetMouseButton(0))
+			{
+				if (!_btnDrag && (gui - _btnDownPos).sqrMagnitude > 64f)
+				{
+					_btnDrag = true;
+				}
+				if (_btnDrag)
+				{
+					_btnX = Mathf.Clamp(gui.x - _btnGrab.x, 2f, (float)Screen.width - 142f);
+					_btnY = Mathf.Clamp(gui.y - _btnGrab.y, 2f, (float)Screen.height - 46f);
+				}
+			}
+			else if (Input.GetMouseButtonUp(0))
+			{
+				if (!_btnDrag && r.Contains(gui))
+				{
+					if (Open) { Open = false; } else { OpenPanel(); }
+				}
+				_btnDown = false;
+				_btnDrag = false;
+				if (_cfgX != null) _cfgX.Value = _btnX;
+				if (_cfgY != null) _cfgY.Value = _btnY;
+			}
+			else
+			{
+				_btnDown = false;
+				_btnDrag = false;
+			}
+		}
+		catch
+		{
+		}
+	}
+
+	internal static void Draw()
+	{
+		try
+		{
+			EnsureStyles();
+			int depth = GUI.depth;
+			GUI.depth = -10;
+			DrawButton();
+			if (Open)
+			{
+				DrawWindow();
+			}
+			GUI.depth = depth;
+		}
+		catch
+		{
+			GUI.depth = 0;
+		}
+	}
+
+	private static void DrawButton()
+	{
+		if (Open || AmethystOpened)
+		{
+			return;
+		}
+		if (Event.current == null || Event.current.type != EventType.Repaint)
+		{
+			return;
+		}
+		AmethystPalette p = AmethystStyle.Current;
+		Rect r = ButtonRect();
+		bool hover = r.Contains(Event.current.mousePosition);
+		AmethystStyle.Halo(new Rect(r.x - 3f, r.y + 4f, r.width + 6f, r.height + 8f), A(Color.black, 0.55f), 4, 10);
+		Color fill = hover ? new Color(0.1f, 0.105f, 0.12f, 0.97f) : new Color(0.045f, 0.047f, 0.057f, 0.96f);
+		AmethystStyle.FillRounded(r, fill, 4);
+		AmethystStyle.Fill(new Rect(r.x + 1f, r.y + 1f, r.width - 2f, 1f), A(Color.white, 0.1f));
+		AmethystStyle.Fill(new Rect(r.x + 1f, r.yMax - 2f, r.width - 2f, 1f), A(Color.black, 0.35f));
+		GUI.color = A(Color.black, 0.55f);
+		GUI.Label(new Rect(r.x, r.y + 1f, r.width, r.height), "扩展", _small);
+		GUI.color = Color.white;
+		GUI.Label(r, "扩展", _small);
+	}
+
+	private static void DrawWindow()
+	{
+		AmethystPalette p = AmethystStyle.Current;
+		float openAlpha = Mathf.Clamp01(_openAx);
+		Color oldGui = GUI.color;
+		AmethystStyle.Fill(new Rect(0f, 0f, (float)Screen.width, (float)Screen.height), new Color(0.02f, 0.02f, 0.022f, 0.34f * openAlpha));
+		GUI.color = new Color(1f, 1f, 1f, SmoothSat(_openAx * 1.35f));
+		Rect win = WindowRect();
+		Rect header = new Rect(win.x, win.y, win.width - 44f, 44f);
+		Event e = Event.current;
+		if (e != null)
+		{
+			if (e.type == EventType.MouseDown && e.button == 0 && header.Contains(e.mousePosition))
+			{
+				_winDown = true;
+				_winGrab = e.mousePosition - new Vector2(win.x, win.y);
+				e.Use();
+			}
+			else if (e.type == EventType.MouseDrag && _winDown)
+			{
+				_win.x = Mathf.Clamp(e.mousePosition.x - _winGrab.x, 0f, (float)Screen.width - _win.width);
+				_win.y = Mathf.Clamp(e.mousePosition.y - _winGrab.y, 0f, (float)Screen.height - _win.height);
+				e.Use();
+			}
+			else if (e.type == EventType.MouseUp)
+			{
+				_winDown = false;
+			}
+		}
+		AmethystStyle.FillRounded(new Rect(win.x, win.y, win.width, win.height), A(Color.white, 0.07f), 14);
+		AmethystStyle.FillRounded(new Rect(win.x + 1f, win.y + 1f, win.width - 2f, win.height - 2f), new Color(p.Window.r, p.Window.g, p.Window.b, 0.94f), 13);
+		AmethystStyle.Fill(new Rect(win.x + 14f, win.y + 1f, win.width - 28f, 1f), A(Color.white, 0.05f));
+		_title.normal.textColor = p.Text;
+		GUI.Label(new Rect(win.x + 22f, win.y + 8f, win.width - 100f, 30f), "Amethyst 扩展", _title);
+		if (SmallButton(new Rect(win.x + win.width - 38f, win.y + 10f, 26f, 26f), "×", A(p.Accent, 0.9f)))
+		{
+			Open = false;
+		}
+		float contentX = win.x + 16f;
+		float contentW = win.width - 32f;
+		DrawEmergency(new Rect(contentX, win.y + 58f, contentW, 132f));
+		DrawPlayers(new Rect(contentX, win.y + 198f, contentW, 172f));
+		DrawGuard(new Rect(contentX, win.y + 378f, contentW, 270f));
+		GUI.color = oldGui;
+	}
+
+	private static void DrawEmergency(Rect card)
+	{
+		DrawCard(card, "应急操作");
+		float x = card.x + 12f;
+		float y = card.y + 42f;
+		float w = card.width - 24f;
+		float bw = (w - 10f) / 2f;
+		AmethystPalette p = AmethystStyle.Current;
+		if (SmallButton(new Rect(x, y, bw, 32f), "强制修复", p.Accent))
+		{
+			AmethystEmergency.RepairAll();
+		}
+		if (SmallButton(new Rect(x + bw + 10f, y, bw, 32f), "结束会议", p.Accent))
+		{
+			AmethystEmergency.CloseMeeting();
+		}
+		if (SmallButton(new Rect(x, y + 38f, bw, 32f), "远程开会", p.Accent))
+		{
+			AmethystEmergency.ForceMeeting();
+		}
+		if (SmallButton(new Rect(x + bw + 10f, y + 38f, bw, 32f), "跳过倒计时", p.Accent))
+		{
+			AmethystEmergency.SkipCountdown();
+		}
+	}
+
+	private static void DrawPlayers(Rect card)
+	{
+		DrawCard(card, "玩家 / 踢出封禁");
+		AmethystPalette p = AmethystStyle.Current;
+		float x = card.x + 12f;
+		float listY = card.y + 42f;
+		float listW = card.width - 24f;
+		float listH = 88f;
+		Il2CppSystem.Collections.Generic.List<PlayerControl> all = PlayerControl.AllPlayerControls;
+		int count = ((all != null) ? all.Count : 0);
+		Rect view = new Rect(x, listY, listW, listH);
+		Rect content = new Rect(0f, 0f, listW - 18f, Mathf.Max(1f, (float)count * 28f));
+		Color old = GUI.color;
+		_playerScroll = GUI.BeginScrollView(view, _playerScroll, content);
+		try
+		{
+			for (int i = 0; i < count; i++)
+			{
+				PlayerControl player = all[i];
+				if (player == null || player.Data == null)
+				{
+					continue;
+				}
+				Rect row = new Rect(0f, (float)i * 28f, content.width, 26f);
+				bool selected = (int)AmethystEmergency.Selected == (int)player.PlayerId;
+				bool isLocal = player == PlayerControl.LocalPlayer;
+				string name = player.Data.PlayerName;
+				string color = string.Empty;
+				try
+				{
+					int colorId = ((player.Data.DefaultOutfit != null) ? player.Data.DefaultOutfit.ColorId : (-1));
+					if (colorId >= 0)
+					{
+						color = Palette.GetColorName(colorId);
+					}
+				}
+				catch
+				{
+				}
+				if (Event.current != null && Event.current.type == EventType.Repaint)
+				{
+					if (row.Contains(Event.current.mousePosition))
+					{
+						AmethystStyle.FillRounded(row, A(Color.white, 0.05f), 5);
+					}
+					if (selected)
+					{
+						AmethystStyle.FillRounded(row, A(p.Accent, 0.22f), 5);
+					}
+					_row.normal.textColor = (selected ? Color.white : p.Text);
+					GUI.Label(new Rect(row.x + 8f, row.y, row.width - 8f, row.height), name + "（" + color + "）" + (isLocal ? "（你）" : string.Empty), _row);
+				}
+				if (!isLocal && Clicked(row))
+				{
+					AmethystEmergency.Selected = player.PlayerId;
+				}
+			}
+		}
+		finally
+		{
+			GUI.EndScrollView();
+			GUI.color = old;
+		}
+		float by = card.y + card.height - 44f;
+		float bw = (card.width - 24f - 10f) / 2f;
+		if (SmallButton(new Rect(x, by, bw, 32f), "踢出选中", new Color(0.9f, 0.3f, 0.3f, 0.9f)))
+		{
+			AmethystEmergency.Kick(ban: false);
+		}
+		if (SmallButton(new Rect(x + bw + 10f, by, bw, 32f), "封禁选中", new Color(0.9f, 0.3f, 0.3f, 0.9f)))
+		{
+			AmethystEmergency.Kick(ban: true);
+		}
+	}
+
+	private static void DrawGuard(Rect card)
+	{
+		DrawCard(card, "GuardPlus 检测");
+		float x = card.x + 14f;
+		float w = card.width - 28f;
+		float y = card.y + 40f;
+		ToggleRow(new Rect(x, y, w, 28f), "总开关", AmethystConfig.GPEnabled);
+		y += 30f;
+		ToggleRow(new Rect(x, y, w, 28f), "超远击杀", AmethystConfig.GPCheckLongKill);
+		y += 30f;
+		ToggleRow(new Rect(x, y, w, 28f), "击杀冷却绕过", AmethystConfig.GPCheckKillCd);
+		y += 30f;
+		ToggleRow(new Rect(x, y, w, 28f), "狼刀无效/目标存活", AmethystConfig.GPCheckUnkillable);
+		y += 30f;
+		ToggleRow(new Rect(x, y, w, 28f), "非内鬼/开局/多破坏/连续破坏/关门", AmethystConfig.GPCheckSabotage);
+		y += 30f;
+		ToggleRow(new Rect(x, y, w, 28f), "远程修复/反复假修复", AmethystConfig.GPCheckRepair);
+		y += 30f;
+		ToggleRow(new Rect(x, y, w, 28f), "好友码空/格式/重复前缀", AmethystConfig.GPCheckFriend);
+	}
+
+	private static void DrawCard(Rect card, string title)
+	{
+		AmethystPalette p = AmethystStyle.Current;
+		AmethystStyle.FillRounded(card, A(p.Panel, 0.55f), 10);
+		AmethystStyle.StrokeRounded(card, A(Color.white, 0.06f), 10, 1);
+		_section.normal.textColor = p.Text;
+		GUI.Label(new Rect(card.x + 14f, card.y + 8f, card.width - 28f, 26f), title, _section);
+	}
+
+	private static bool Clicked(Rect r)
+	{
+		Event e = Event.current;
+		if (e == null || !r.Contains(e.mousePosition))
+		{
+			return false;
+		}
+		if (e.type == EventType.MouseDown && e.button == 0)
+		{
+			e.Use();
+			return false;
+		}
+		if (e.type == EventType.MouseUp && e.button == 0)
+		{
+			e.Use();
+			return true;
+		}
+		return false;
+	}
+
+	private static bool SmallButton(Rect r, string label, Color col)
+	{
+		AmethystPalette p = AmethystStyle.Current;
+		bool hover = Event.current != null && r.Contains(Event.current.mousePosition);
+		if (Event.current != null && Event.current.type == EventType.Repaint)
+		{
+			AmethystStyle.FillRounded(r, hover ? A(col, 0.4f) : A(col, 0.2f), 7);
+			AmethystStyle.Fill(new Rect(r.x + 4f, r.y + 2f, r.width - 8f, 1f), A(Color.white, 0.14f));
+			_small.normal.textColor = Color.Lerp(col, Color.white, 0.55f);
+			GUI.Label(r, label, _small);
+		}
+		return Clicked(r);
+	}
+
+	private static void ToggleRow(Rect r, string label, Cfg<bool> entry)
+	{
+		AmethystPalette p = AmethystStyle.Current;
+		if (Event.current != null && Event.current.type == EventType.Repaint)
+		{
+			_row.normal.textColor = p.Text;
+			GUI.Label(new Rect(r.x + 2f, r.y, r.width - 58f, r.height), label, _row);
+			Rect track = new Rect(r.xMax - 48f, r.y + 3f, 46f, 22f);
+			bool on = entry.Value;
+			AmethystStyle.FillRounded(track, on ? A(p.Accent, 0.8f) : A(p.Button, 0.9f), 11);
+			float knobX = on ? (track.xMax - 22f) : (track.x + 2f);
+			AmethystStyle.FillRounded(new Rect(knobX, track.y + 2f, 18f, 18f), Color.white, 9);
+		}
+		if (Clicked(r))
+		{
+			entry.Value = !entry.Value;
+		}
+	}
+}
