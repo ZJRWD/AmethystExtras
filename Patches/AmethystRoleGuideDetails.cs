@@ -203,6 +203,14 @@ internal static class AmethystRoleGuideDetails
 
 	private static string Sec(float value)
 	{
+		if (float.IsNaN(value) || float.IsNegativeInfinity(value))
+		{
+			return "?";
+		}
+		if (float.IsPositiveInfinity(value) || value >= 1000000f)
+		{
+			return "∞";
+		}
 		return value.ToString("0.#") + "s";
 	}
 
