@@ -431,7 +431,7 @@ internal static class ExtrasUi
 		AmethystStyle.StrokeRounded(new Rect(card.x, card.y, card.width, card.height), A(Color.white, 0.06f), 10, 1);
 		_row.normal.textColor = p.Text;
 		GUI.Label(new Rect(card.x + 14f, rowY, 78f, 28f), "Amethyst", _row);
-		Rect field = new Rect(card.x + 96f, rowY, card.width - 96f - 70f, 28f);
+		Rect field = new Rect(card.x + 96f, rowY, card.width - 96f - 70f - 56f, 28f);
 		bool hover = field.Contains(Event.current.mousePosition);
 		AmethystStyle.FillRounded(field, _identityFocus ? A(p.Window, 0.95f) : A(p.Button, 0.7f), 6);
 		AmethystStyle.StrokeRounded(field, _identityFocus ? A(p.Accent, 0.8f) : A(Color.white, 0.12f), 6, 1);
@@ -442,7 +442,11 @@ internal static class ExtrasUi
 		}
 		_row.normal.textColor = Color.white;
 		GUI.Label(new Rect(field.x + 8f, field.y, field.width - 16f, field.height), shown, _row);
-		GUI.Label(new Rect(field.xMax + 8f, rowY, 54f, 28f), "用户", _row);
+		if (SmallButton(new Rect(field.xMax + 6f, rowY, 46f, 28f), "粘贴", p.Accent))
+		{
+			PasteIdentity();
+		}
+		GUI.Label(new Rect(field.xMax + 58f, rowY, 46f, 28f), "用户", _row);
 		if (Event.current != null)
 		{
 			if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
@@ -450,6 +454,7 @@ internal static class ExtrasUi
 				if (field.Contains(Event.current.mousePosition))
 				{
 					_identityFocus = true;
+					if (Event.current.button == 1) PasteIdentity();
 					Event.current.Use();
 				}
 				else if (_identityFocus)
@@ -460,7 +465,12 @@ internal static class ExtrasUi
 			if (_identityFocus && Event.current.type == EventType.KeyDown)
 			{
 				KeyCode key = Event.current.keyCode;
-				if (key == KeyCode.Backspace || key == KeyCode.Delete)
+				if (Event.current.control && key == KeyCode.V)
+				{
+					PasteIdentity();
+					Event.current.Use();
+				}
+				else if (key == KeyCode.Backspace || key == KeyCode.Delete)
 				{
 					if (_identityText.Length > 0)
 					{
@@ -487,6 +497,23 @@ internal static class ExtrasUi
 		}
 	}
 
+	private static void PasteIdentity()
+	{
+		try
+		{
+			string text = GUIUtility.systemCopyBuffer ?? string.Empty;
+			text = text.Replace("\r", string.Empty).Replace("\n", string.Empty).Replace("<", string.Empty).Replace(">", string.Empty);
+			if (text.Length > 24)
+			{
+				text = text.Substring(0, 24);
+			}
+			_identityText = text;
+			ExtrasClientVersion.SetCustom(_identityText);
+		}
+		catch
+		{
+		}
+	}
 	private static void DrawCard(Rect card, string title)
 	{
 		AmethystPalette p = AmethystStyle.Current;
