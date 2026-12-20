@@ -50,20 +50,6 @@ public sealed class ExtrasPlugin : BasePlugin
 		{
 			Log.LogWarning("[Extras] zoom hook failed: " + ex2.Message);
 		}
-		try
-		{
-			Type type2 = AccessTools.TypeByName("Amethyst.Patches.AmethystForceImpostor");
-			MethodInfo methodInfo2 = type2?.GetMethod("Prefix", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
-			if (methodInfo2 != null)
-			{
-				_harmony.Patch(methodInfo2, prefix: new HarmonyMethod(typeof(ForceImpostorHook), "Prefix"));
-				Log.LogInfo("[Extras] force-impostor loophole disabled");
-			}
-		}
-		catch (Exception ex3)
-		{
-			Log.LogWarning("[Extras] force-impostor disable failed: " + ex3.Message);
-		}
 		ClassInjector.RegisterTypeInIl2Cpp<ExtrasBehaviour>();
 		AddComponent<ExtrasBehaviour>();
 		ClassInjector.RegisterTypeInIl2Cpp<AmethystExtras.Patches.AmethystGuardPlusTick>();
@@ -101,6 +87,7 @@ public sealed class ExtrasBehaviour : MonoBehaviour
 				ExtrasUi.Open = false;
 			}
 			ExtrasUi.UpdateButton();
+			ExtrasClientInfo.Tick();
 			MenuInputLock.Apply(opened || ExtrasUi.Open);
 		}
 		catch

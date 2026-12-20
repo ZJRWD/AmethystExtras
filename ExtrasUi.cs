@@ -20,7 +20,7 @@ internal static class ExtrasUi
 
 	private static Rect _win = new Rect(330f, 90f, 560f, 660f);
 
-	private static Vector2 _playerScroll;
+	private static float _playerScroll;
 
 	private static float _btnX = 18f;
 
@@ -317,10 +317,14 @@ internal static class ExtrasUi
 		Il2CppSystem.Collections.Generic.List<PlayerControl> all = PlayerControl.AllPlayerControls;
 		int count = ((all != null) ? all.Count : 0);
 		Rect view = new Rect(x, listY, listW, listH);
-		Rect content = new Rect(0f, 0f, listW - 18f, Mathf.Max(1f, (float)count * 28f));
-		Color old = GUI.color;
-		_playerScroll = GUI.BeginScrollView(view, _playerScroll, content);
-		try
+		float contentH = Mathf.Max(1f, (float)count * 28f);
+		float maxScroll = Mathf.Max(0f, contentH - listH);
+		if (Event.current != null && Event.current.type == EventType.ScrollWheel && view.Contains(Event.current.mousePosition))
+		{
+			_playerScroll = Mathf.Clamp(_playerScroll - Event.current.delta.y * 18f, 0f, maxScroll);
+			Event.current.Use();
+		}
+		_playerScroll = Mathf.Clamp(_playerScroll, 0f, maxScroll);
 		{
 			for (int i = 0; i < count; i++)
 			{
@@ -329,7 +333,11 @@ internal static class ExtrasUi
 				{
 					continue;
 				}
-				Rect row = new Rect(0f, (float)i * 28f, content.width, 26f);
+				Rect row = new Rect(x, listY + (float)i * 28f - _playerScroll, listW - 10f, 26f);
+				if (row.y + row.height < listY || row.y > listY + listH)
+				{
+					continue;
+				}
 				bool selected = (int)AmethystEmergency.Selected == (int)player.PlayerId;
 				bool isLocal = player == PlayerControl.LocalPlayer;
 				string name = player.Data.PlayerName;
@@ -356,7 +364,8 @@ internal static class ExtrasUi
 						AmethystStyle.FillRounded(row, A(p.Accent, 0.22f), 5);
 					}
 					_row.normal.textColor = (selected ? Color.white : p.Text);
-					GUI.Label(new Rect(row.x + 8f, row.y, row.width - 8f, row.height), name + "（" + color + "）" + (isLocal ? "（你）" : string.Empty), _row);
+					string clientTag = ExtrasClientInfo.Tag(player.PlayerId);
+					GUI.Label(new Rect(row.x + 8f, row.y, row.width - 8f, row.height), name + "（" + color + "）" + (isLocal ? "（你）" : string.Empty) + (string.IsNullOrEmpty(clientTag) ? string.Empty : "  [" + clientTag + "]"), _row);
 				}
 				if (!isLocal && Clicked(row))
 				{
@@ -364,10 +373,13 @@ internal static class ExtrasUi
 				}
 			}
 		}
-		finally
+		if (contentH > listH)
 		{
-			GUI.EndScrollView();
-			GUI.color = old;
+			float trackH = listH - 4f;
+			float thumbH = Mathf.Max(28f, trackH * (listH / contentH));
+			float thumbY = listY + 2f + (trackH - thumbH) * (_playerScroll / maxScroll);
+			AmethystStyle.FillRounded(new Rect(x + listW - 4f, listY + 2f, 3f, trackH), A(Color.white, 0.05f), 1);
+			AmethystStyle.FillRounded(new Rect(x + listW - 4f, thumbY, 3f, thumbH), A(p.Accent, 0.55f), 1);
 		}
 		float by = card.y + card.height - 44f;
 		float bw = (card.width - 24f - 10f) / 2f;
