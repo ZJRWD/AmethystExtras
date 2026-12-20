@@ -18,9 +18,11 @@ internal static class ExtrasUi
 	private static float _openAv;
 	private static bool _wasOpen;
 
-	private static Rect _win = new Rect(330f, 90f, 560f, 660f);
+	private static Rect _win = new Rect(330f, 6f, 560f, 750f);
 
 	private static float _playerScroll;
+	private static string _identityText = string.Empty;
+	private static bool _identityFocus;
 
 	private static float _btnX = 18f;
 
@@ -279,6 +281,7 @@ internal static class ExtrasUi
 		DrawEmergency(new Rect(contentX, win.y + 58f, contentW, 132f));
 		DrawPlayers(new Rect(contentX, win.y + 198f, contentW, 172f));
 		DrawGuard(new Rect(contentX, win.y + 378f, contentW, 270f));
+		DrawIdentity(new Rect(contentX, win.y + 656f, contentW, 86f));
 		GUI.color = oldGui;
 	}
 
@@ -414,6 +417,74 @@ internal static class ExtrasUi
 		ToggleRow(new Rect(x, y, w, 28f), "远程修复/反复假修复", AmethystConfig.GPCheckRepair);
 		y += 30f;
 		ToggleRow(new Rect(x, y, w, 28f), "好友码空/格式/重复前缀", AmethystConfig.GPCheckFriend);
+	}
+
+	private static void DrawIdentity(Rect card)
+	{
+		DrawCard(card, "身份标识修改");
+		AmethystPalette p = AmethystStyle.Current;
+		if (!_identityFocus)
+		{
+			_identityText = ExtrasClientVersion.DisplayText;
+		}
+		float rowY = card.y + 40f;
+		AmethystStyle.StrokeRounded(new Rect(card.x, card.y, card.width, card.height), A(Color.white, 0.06f), 10, 1);
+		_row.normal.textColor = p.Text;
+		GUI.Label(new Rect(card.x + 14f, rowY, 78f, 28f), "Amethyst", _row);
+		Rect field = new Rect(card.x + 96f, rowY, card.width - 96f - 70f, 28f);
+		bool hover = field.Contains(Event.current.mousePosition);
+		AmethystStyle.FillRounded(field, _identityFocus ? A(p.Window, 0.95f) : A(p.Button, 0.7f), 6);
+		AmethystStyle.StrokeRounded(field, _identityFocus ? A(p.Accent, 0.8f) : A(Color.white, 0.12f), 6, 1);
+		string shown = _identityText;
+		if (_identityFocus && Time.unscaledTime % 1f < 0.5f)
+		{
+			shown += "|";
+		}
+		_row.normal.textColor = Color.white;
+		GUI.Label(new Rect(field.x + 8f, field.y, field.width - 16f, field.height), shown, _row);
+		GUI.Label(new Rect(field.xMax + 8f, rowY, 54f, 28f), "用户", _row);
+		if (Event.current != null)
+		{
+			if (Event.current.type == EventType.MouseDown && Event.current.button == 0)
+			{
+				if (field.Contains(Event.current.mousePosition))
+				{
+					_identityFocus = true;
+					Event.current.Use();
+				}
+				else if (_identityFocus)
+				{
+					_identityFocus = false;
+				}
+			}
+			if (_identityFocus && Event.current.type == EventType.KeyDown)
+			{
+				KeyCode key = Event.current.keyCode;
+				if (key == KeyCode.Backspace || key == KeyCode.Delete)
+				{
+					if (_identityText.Length > 0)
+					{
+						_identityText = _identityText.Substring(0, _identityText.Length - 1);
+						ExtrasClientVersion.SetCustom(_identityText);
+					}
+					Event.current.Use();
+				}
+				else if (key == KeyCode.Return || key == KeyCode.Escape)
+				{
+					_identityFocus = false;
+					Event.current.Use();
+				}
+				else if (Event.current.character != '\0' && !char.IsControl(Event.current.character))
+				{
+					if (_identityText.Length < 24)
+					{
+						_identityText += Event.current.character;
+						ExtrasClientVersion.SetCustom(_identityText);
+					}
+					Event.current.Use();
+				}
+			}
+		}
 	}
 
 	private static void DrawCard(Rect card, string title)

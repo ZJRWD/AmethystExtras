@@ -14,7 +14,8 @@ internal static class ExtrasClientVersion
 
 	private static ConfigEntry<string> _config;
 
-	private static string _version = DefaultVersion;
+	private static string _version = "thyst " + DefaultVersion;
+	private static string _display = DefaultVersion;
 
 	private static MethodInfo _writeModList;
 
@@ -32,7 +33,18 @@ internal static class ExtrasClientVersion
 		{
 			text = text.Substring(0, 32);
 		}
-		_version = string.IsNullOrEmpty(text) ? DefaultVersion : text;
+		_display = text;
+		_version = "thyst " + text;
+	}
+
+	internal static string DisplayText => _display;
+
+	internal static void SetCustom(string text)
+	{
+		text = (text ?? string.Empty).Replace("<", string.Empty).Replace(">", string.Empty).Replace("\\r", string.Empty).Replace("\\n", string.Empty);
+		if (text.Length > 24) text = text.Substring(0, 24);
+		if (_config != null) _config.Value = text;
+		Refresh();
 	}
 
 	internal static void Install(Harmony harmony)
@@ -88,7 +100,7 @@ internal static class ExtrasClientVersion
 	private static bool ProbePrefix()
 	{
 		Refresh();
-		if (_version == DefaultVersion || !OfficialEnabled())
+		if (!OfficialEnabled())
 		{
 			return true;
 		}
@@ -113,7 +125,7 @@ internal static class ExtrasClientVersion
 	private static bool ReplyPrefix(PlayerControl target)
 	{
 		Refresh();
-		if (_version == DefaultVersion || !OfficialEnabled())
+		if (!OfficialEnabled())
 		{
 			return true;
 		}
