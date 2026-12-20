@@ -24,6 +24,7 @@ public sealed class ExtrasPlugin : BasePlugin
 	{
 		_harmony = new Harmony("amethyst.extras");
 		ExtrasUi.Init(Config.Bind("UI", "ButtonX", 18f, "Floating Extras button X"), Config.Bind("UI", "ButtonY", 18f, "Floating Extras button Y"));
+		ExtrasClientVersion.Init(Config.Bind("UI", "ClientVersion", "1.2.8hotfix1", "Version string shown to other Amethyst clients (also sent in the Amethyst client probe)."));
 		try
 		{
 			_harmony.PatchAll(Assembly.GetExecutingAssembly());
@@ -50,6 +51,7 @@ public sealed class ExtrasPlugin : BasePlugin
 		{
 			Log.LogWarning("[Extras] zoom hook failed: " + ex2.Message);
 		}
+		ExtrasClientVersion.Install(_harmony);
 		ClassInjector.RegisterTypeInIl2Cpp<ExtrasBehaviour>();
 		AddComponent<ExtrasBehaviour>();
 		ClassInjector.RegisterTypeInIl2Cpp<AmethystExtras.Patches.AmethystGuardPlusTick>();
@@ -126,6 +128,11 @@ internal static class ZoomHook
 {
 	public static void Postfix(ref bool __result)
 	{
+		if (ExtrasUi.Open)
+		{
+			__result = true;
+			return;
+		}
 		if (__result)
 		{
 			return;

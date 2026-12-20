@@ -122,6 +122,8 @@ internal static class ExtrasUi
 			_row = new GUIStyle(GUI.skin.label);
 			_row.alignment = TextAnchor.MiddleLeft;
 			_row.fontSize = 15;
+			_row.wordWrap = false;
+			_row.clipping = TextClipping.Clip;
 			_row.normal.textColor = p.Text;
 		}
 	}
@@ -321,7 +323,7 @@ internal static class ExtrasUi
 		float maxScroll = Mathf.Max(0f, contentH - listH);
 		if (Event.current != null && Event.current.type == EventType.ScrollWheel && view.Contains(Event.current.mousePosition))
 		{
-			_playerScroll = Mathf.Clamp(_playerScroll - Event.current.delta.y * 18f, 0f, maxScroll);
+			_playerScroll = Mathf.Clamp(_playerScroll + Event.current.delta.y * 18f, 0f, maxScroll);
 			Event.current.Use();
 		}
 		_playerScroll = Mathf.Clamp(_playerScroll, 0f, maxScroll);

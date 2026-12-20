@@ -35,6 +35,7 @@
   - `[Amethyst 版本]`
   - `[Amethyst 版本 / Extras 版本]`
   - 其他通过 Amethyst API 上报的 Mod 名称
+- 自定义客户端版本号：配置项 `UI/ClientVersion`（默认 `1.2.8hotfix1`，最长 32 字符），会通过 Amethyst 的客户端探测/回复发送；其他 Amethyst 玩家会在头顶身份标中看到这个字符串。
 
 ### GuardPlus 反作弊提示
 
