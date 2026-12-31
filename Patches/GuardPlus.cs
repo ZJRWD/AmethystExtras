@@ -60,7 +60,7 @@ internal static class AmethystGuardPlus
 
 	private static readonly HashSet<string> Flagged = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-	private static readonly Dictionary<string, int> RepairCounts = new Dictionary<string, int>();
+	private static readonly Dictionary<string, List<float>> RepairEvents = new Dictionary<string, List<float>>();
 
 	private static readonly Regex FcRx = new Regex("^[^#\\s]{1,64}#[0-9]{4}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -163,8 +163,6 @@ internal static class AmethystGuardPlus
 
 	private static byte _meetingInitiatorId = byte.MaxValue;
 
-	private static float _sabLastAnyStart = -999f;
-
 	internal static bool IsHost
 	{
 		get
@@ -233,11 +231,10 @@ internal static class AmethystGuardPlus
 		KillMemos.Clear();
 		Pendings.Clear();
 		Unkillable.Clear();
-		RepairCounts.Clear();
+		RepairEvents.Clear();
 		_meeting = null;
 		_meetingAt = 0f;
 		_meetingWarned = false;
-		_sabLastAnyStart = -999f;
 	}
 
 	internal static void Tick()
@@ -640,7 +637,7 @@ internal static class AmethystGuardPlus
 		{
 			return;
 		}
-		if (actor == Local || actor.Data == null || target.Data == null)
+		if (actor.Data == null || target.Data == null)
 		{
 			return;
 		}
@@ -660,11 +657,11 @@ internal static class AmethystGuardPlus
 		catch
 		{
 		}
-		if (!flag3 && flag)
+		if (actor != Local && AmethystConfig.GPCheckKillCrew.Value && !flag3 && flag)
 		{
 			Notify("Notify_KillByCrewmate", AmethystNotifyKind.Danger, actor, PName(actor));
 		}
-		if (flag && AmethystConfig.GPCheckLongKill != null && AmethystConfig.GPCheckLongKill.Value)
+		if (actor != Local && flag && AmethystConfig.GPCheckLongKill != null && AmethystConfig.GPCheckLongKill.Value)
 		{
 			float num = Vector2.Distance(actor.GetTruePosition(), target.GetTruePosition());
 			int num2 = 2;
@@ -701,7 +698,7 @@ internal static class AmethystGuardPlus
 				Notify("GP_LongKill", AmethystNotifyKind.Warning, null, PName(actor), PName(target));
 			}
 		}
-		if (AmethystConfig.GPCheckKillCd != null && AmethystConfig.GPCheckKillCd.Value)
+		if (actor != Local && AmethystConfig.GPCheckKillCd != null && AmethystConfig.GPCheckKillCd.Value)
 		{
 			float num6 = 25f;
 			try
@@ -772,7 +769,7 @@ internal static class AmethystGuardPlus
 		{
 			return;
 		}
-		_nextFriendScan = realtimeSinceStartup + 2f;
+		_nextFriendScan = realtimeSinceStartup + 0.2f;
 		InnerNetClient net = Net;
 		if (net == null || net.allClients == null)
 		{
@@ -793,7 +790,7 @@ internal static class AmethystGuardPlus
 				string text3 = string.IsNullOrEmpty(clientData.PlayerName) ? ("client " + clientData.Id) : clientData.PlayerName;
 				if (clientData.Id != net.ClientId)
 				{
-					if (!string.IsNullOrEmpty(text2) && dictionary.ContainsKey(text2))
+					if (!string.IsNullOrEmpty(text2) && dictionary.ContainsKey(text2) && AmethystConfig.GPCheckFriendDuplicate.Value)
 					{
 						FriendFlag(clientData, false, "GP_FriendDuplicate", PName(clientData), text3);
 					}
@@ -801,11 +798,11 @@ internal static class AmethystGuardPlus
 					{
 						dictionary[text2] = text3;
 					}
-					if (string.IsNullOrEmpty(text))
+					if (string.IsNullOrEmpty(text) && AmethystConfig.GPCheckFriendEmpty.Value)
 					{
 						FriendFlag(clientData, false, "GP_FriendEmpty", PName(clientData));
 					}
-					else if (!FcRx.IsMatch(text))
+					else if (!FcRx.IsMatch(text) && AmethystConfig.GPCheckFriendFormat.Value)
 					{
 						FriendFlag(clientData, false, "Notify_InvalidFC", PName(clientData));
 					}
@@ -825,16 +822,7 @@ internal static class AmethystGuardPlus
 			return;
 		}
 		Notify(key, AmethystNotifyKind.Warning, null, args);
-		if (IsHost && Net != null && AmethystConfig.GPAutoPunish != null && AmethystConfig.GPAutoPunish.Value)
-		{
-			try
-			{
-				Net.KickPlayer(c.Id, ban);
-			}
-			catch
-			{
-			}
-		}
+		// Friend-code findings are warnings only; never auto kick/ban.
 	}
 
 	internal static bool OnShipRpc(ShipStatus ship, byte callId, MessageReader reader)
@@ -902,79 +890,72 @@ internal static class AmethystGuardPlus
 	private static bool CheckStart(ShipStatus ship, PlayerControl actor, int sys)
 	{
 		string text = SafeName(actor);
-		float realtimeSinceStartup = Time.realtimeSinceStartup;
-		bool flag = false;
+		float now = Time.realtimeSinceStartup;
+		bool isImpostor = false;
 		try
 		{
-			flag = actor.Data != null && actor.Data.Role != null && actor.Data.Role.TeamType == RoleTeamTypes.Impostor;
+			isImpostor = actor.Data != null && actor.Data.Role != null && actor.Data.Role.TeamType == RoleTeamTypes.Impostor;
 		}
-		catch
-		{
-		}
-		bool flag2 = false;
-		if (!flag)
+		catch { }
+		int mapId = 0;
+		try { mapId = GameOptionsManager.Instance.currentNormalGameOptions.MapId; } catch { }
+		bool flagged = false;
+		bool isDoor = sys == 16;
+		bool major = IsMajor(sys);
+		bool critical = IsCritical(sys);
+		if (!isImpostor && AmethystConfig.GPCheckSabCrew != null && AmethystConfig.GPCheckSabCrew.Value)
 		{
 			Notify("Notify_SabotageByCrew", AmethystNotifyKind.Danger, actor, PName(actor));
-			flag2 = true;
+			flagged = true;
 		}
-		float num = 10f;
-		try
+		if (AmethystConfig.GPCheckSabGrace != null && AmethystConfig.GPCheckSabGrace.Value)
 		{
-			num = AmethystConfig.GPSabotageGrace.Value;
-		}
-		catch
-		{
-		}
-		if (realtimeSinceStartup - _roundStart < num)
-		{
-			Notify("GP_SabGrace", AmethystNotifyKind.Warning, null, PName(actor), SysName(sys));
-			flag2 = true;
-		}
-		if (AmethystConfig.GPCheckMultiSab != null && AmethystConfig.GPCheckMultiSab.Value)
-		{
-			bool flag3 = AnyMajorActive(ship);
-			bool flag4 = IsMajor(sys);
-			if (flag4 && flag3)
+			float grace = 10f;
+			try { grace = AmethystConfig.GPSabotageGrace.Value; } catch { }
+			bool polusDoor = isDoor && mapId == 2;
+			if (!polusDoor && now - _roundStart < grace)
 			{
-				Notify("Notify_MultiSabotage", AmethystNotifyKind.Danger, actor, PName(actor));
-				flag2 = true;
+				Notify("GP_SabGrace", AmethystNotifyKind.Warning, null, PName(actor), SysName(sys));
+				flagged = true;
 			}
-			if (sys == 16 && flag3)
+		}
+		bool anyMajor = AnyMajorActive(ship);
+		bool anyCritical = AnyCriticalActive(ship);
+		if (AmethystConfig.GPCheckMultiSab != null && AmethystConfig.GPCheckMultiSab.Value && major && anyMajor)
+		{
+			Notify("Notify_MultiSabotage", AmethystNotifyKind.Danger, actor, PName(actor));
+			flagged = true;
+		}
+		if (AmethystConfig.GPCheckDoors != null && AmethystConfig.GPCheckDoors.Value)
+		{
+			if (isDoor && mapId != 2 && anyCritical)
 			{
+				// Skeld/Dleks, Airship and Fungle forbid closing doors during a critical sabotage.
+				// Mira has no doors; Polus allows doors at any time.
 				Notify("GP_DoorsDuringSab", AmethystNotifyKind.Danger, actor, PName(actor));
-				flag2 = true;
+				flagged = true;
 			}
-			if (_sabLastAnyStart > 0f && realtimeSinceStartup - _sabLastAnyStart < 1f && sys != 16)
+			else if (critical && (mapId == 0 || mapId == 3) && AnyDoorActive(ship))
 			{
-				Notify("Notify_RapidSabotage", AmethystNotifyKind.Danger, actor, PName(actor));
-				flag2 = true;
+				// Skeld/Dleks: closed doors block starting a critical sabotage.
+				Notify("Notify_MultiSabotage", AmethystNotifyKind.Danger, actor, PName(actor));
+				flagged = true;
 			}
 		}
-		_sabLastAnyStart = realtimeSinceStartup;
-		return flag2 && IsHost && (AmethystConfig.GPBlockSabotage == null || AmethystConfig.GPBlockSabotage.Value);
+		return flagged && IsHost && (AmethystConfig.GPBlockSabotage == null || AmethystConfig.GPBlockSabotage.Value);
 	}
-
 	private static bool CheckRepair(ShipStatus ship, PlayerControl actor, int sys)
 	{
 		int mapId = 0;
-		try
-		{
-			mapId = GameOptionsManager.Instance.currentNormalGameOptions.MapId;
-		}
-		catch
-		{
-		}
+		try { mapId = GameOptionsManager.Instance.currentNormalGameOptions.MapId; } catch { }
 		float near = 0f;
-		bool flag = NearConsole(mapId, sys, actor.GetTruePosition(), out near);
-		float num = 5.5f;
-		try
-		{
-			num = AmethystConfig.GPRepairDistance.Value;
-		}
-		catch
-		{
-		}
-		if (!flag && near > num)
+		bool nearConsole = NearConsole(mapId, sys, actor.GetTruePosition(), out near);
+		float limit = 8f;
+		try { limit = AmethystConfig.GPRepairDistance.Value; } catch { }
+		int ping = 0;
+		try { if (Net != null) ping = Net.Ping; } catch { }
+		limit += Mathf.Min(3f, Mathf.Max(0, ping) / 1000f * 4f);
+		if (!nearConsole && near > limit && AmethystConfig.GPCheckRemoteRepair != null && AmethystConfig.GPCheckRemoteRepair.Value)
 		{
 			Notify("GP_RemoteRepair", AmethystNotifyKind.Warning, actor, PName(actor), SysName(sys));
 			if (IsHost && AmethystConfig.GPBlockRepair != null && AmethystConfig.GPBlockRepair.Value)
@@ -982,23 +963,62 @@ internal static class AmethystGuardPlus
 				return true;
 			}
 		}
-		string item = actor.PlayerId + "|" + sys;
-		if (!RepairCounts.TryGetValue(item, out var count))
+		if (AmethystConfig.GPCheckRepairStuck == null || !AmethystConfig.GPCheckRepairStuck.Value || !IsSystemActive(ship, sys))
 		{
-			count = 0;
+			return false;
 		}
-		count++;
-		RepairCounts[item] = count;
-		if (count >= 4)
+		string key = actor.PlayerId + "|" + sys;
+		if (!RepairEvents.TryGetValue(key, out var events))
+		{
+			events = new List<float>();
+			RepairEvents[key] = events;
+		}
+		float now = Time.realtimeSinceStartup;
+		float window = (sys == 7) ? 5f : 10f;
+		int threshold = (sys == 7) ? 8 : 4;
+		events.RemoveAll(delegate(float x) { return now - x > window; });
+		events.Add(now);
+		if (events.Count >= threshold)
 		{
 			Notify("GP_RepairStuck", AmethystNotifyKind.Warning, null, PName(actor), SysName(sys));
-			RepairCounts[item] = 0;
+			events.Clear();
 		}
 		return false;
 	}
 
+	private static bool IsSystemActive(ShipStatus ship, int sys)
+	{
+		try
+		{
+			if (ship == null || ship.Systems == null) return false;
+			ISystemType raw;
+			if (!ship.Systems.TryGetValue((SystemTypes)sys, out raw) || raw == null) return false;
+			switch (sys)
+			{
+				case 7: { var s = ((Il2CppObjectBase)raw).TryCast<SwitchSystem>(); return s != null && s.IsActive; }
+				case 3:
+				case 21: { var s = ((Il2CppObjectBase)raw).TryCast<ReactorSystemType>(); return s != null && s.IsActive; }
+				case 8: { var s = ((Il2CppObjectBase)raw).TryCast<LifeSuppSystemType>(); return s != null && s.IsActive; }
+				case 14:
+				{
+					var hq = ((Il2CppObjectBase)raw).TryCast<HqHudSystemType>();
+					if (hq != null && hq.IsActive) return true;
+					var ho = ((Il2CppObjectBase)raw).TryCast<HudOverrideSystemType>();
+					return ho != null && ho.IsActive;
+				}
+				case 57: { var s = ((Il2CppObjectBase)raw).TryCast<MushroomMixupSabotageSystem>(); return s != null && s.IsActive; }
+			}
+		}
+		catch { }
+		return false;
+	}
 	private static bool IsStart(int sys, int amount)
 	{
+		if (sys == 16)
+		{
+			// Doors use bit 0x40 for "close doors", low bits select the room.
+			return (amount & 0x40) != 0;
+		}
 		if (sys != 3 && sys != 7 && sys != 8 && sys != 14 && sys != 17 && sys != 21 && sys != 57)
 		{
 			return false;
@@ -1038,6 +1058,30 @@ internal static class AmethystGuardPlus
 	private static bool IsMajor(int sys)
 	{
 		return sys == 3 || sys == 7 || sys == 8 || sys == 14 || sys == 21 || sys == 57;
+	}
+
+	private static bool IsCritical(int sys)
+	{
+		return sys == 3 || sys == 8 || sys == 21;
+	}
+
+	private static bool AnyCriticalActive(ShipStatus ship)
+	{
+		try
+		{
+			if (ship == null || ship.Systems == null) return false;
+			ISystemType raw;
+			foreach (SystemTypes t in new[] { (SystemTypes)3, (SystemTypes)8, (SystemTypes)21 })
+			{
+				if (!ship.Systems.TryGetValue(t, out raw) || raw == null) continue;
+				var reactor = ((Il2CppObjectBase)raw).TryCast<ReactorSystemType>();
+				if (reactor != null && reactor.IsActive) return true;
+				var life = ((Il2CppObjectBase)raw).TryCast<LifeSuppSystemType>();
+				if (life != null && life.IsActive) return true;
+			}
+		}
+		catch { }
+		return false;
 	}
 
 	private static bool AnyMajorActive(ShipStatus ship)
@@ -1106,6 +1150,19 @@ internal static class AmethystGuardPlus
 		{
 		}
 		return false;
+	}
+
+	private static bool AnyDoorActive(ShipStatus ship)
+	{
+		try
+		{
+			if (ship == null || ship.Systems == null) return false;
+			ISystemType raw;
+			if (!ship.Systems.TryGetValue(SystemTypes.Doors, out raw) || raw == null) return false;
+			var doors = ((Il2CppObjectBase)raw).TryCast<DoorsSystemType>();
+			return doors != null && doors.IsActive;
+		}
+		catch { return false; }
 	}
 
 	private static Vector2[] Panels(int map, int sys)

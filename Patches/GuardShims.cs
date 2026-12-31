@@ -35,6 +35,15 @@ internal static class AmethystConfig
 	public static readonly Cfg<bool> GPCheckRepair = new Cfg<bool>(true);
 
 	public static readonly Cfg<bool> GPCheckFriend = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckKillCrew = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckSabCrew = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckSabGrace = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckDoors = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckRemoteRepair = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckRepairStuck = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckFriendEmpty = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckFriendFormat = new Cfg<bool>(true);
+	public static readonly Cfg<bool> GPCheckFriendDuplicate = new Cfg<bool>(true);
 
 	public static readonly Cfg<bool> GPBlockSabotage = new Cfg<bool>(false);
 
@@ -50,7 +59,7 @@ internal static class AmethystConfig
 
 	public static readonly Cfg<float> GPSabotageGrace = new Cfg<float>(10f);
 
-	public static readonly Cfg<float> GPRepairDistance = new Cfg<float>(5.5f);
+	public static readonly Cfg<float> GPRepairDistance = new Cfg<float>(8.0f);
 
 	public static readonly Cfg<float> GPKillDistanceExtra = new Cfg<float>(1.2f);
 
@@ -99,6 +108,9 @@ internal static class AmethystText
 		{ "GP_MeetingStuck", "会议卡房：{0}" },
 		{ "GP_MeetingStuckUnknown", "会议卡房" },
 		{ "GP_OutOfRoom", "异常越界：{0}" },
+		{ "GP_FriendEmpty", "好友码为空：{0}" },
+		{ "GP_FriendDuplicate", "好友码重复前缀：{0}（{1}）" },
+		{ "Notify_InvalidFC", "好友码格式异常：{0}" },
 		{ "GP_Move", "异常瞬移：{0}" }
 	};
 

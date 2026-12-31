@@ -402,23 +402,30 @@ internal static class ExtrasUi
 	{
 		DrawCard(card, "GuardPlus 检测");
 		float x = card.x + 14f;
-		float w = card.width - 28f;
+		float w = (card.width - 42f) * 0.5f;
 		float y = card.y + 40f;
+		float step = 30f;
 		ToggleRow(new Rect(x, y, w, 28f), "总开关", AmethystConfig.GPEnabled);
-		y += 30f;
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "多破坏 / 同时破坏", AmethystConfig.GPCheckMultiSab);
+		y += step;
 		ToggleRow(new Rect(x, y, w, 28f), "超远击杀", AmethystConfig.GPCheckLongKill);
-		y += 30f;
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "严格关门规则（按地图）", AmethystConfig.GPCheckDoors);
+		y += step;
 		ToggleRow(new Rect(x, y, w, 28f), "击杀冷却绕过", AmethystConfig.GPCheckKillCd);
-		y += 30f;
-		ToggleRow(new Rect(x, y, w, 28f), "狼刀无效/目标存活", AmethystConfig.GPCheckUnkillable);
-		y += 30f;
-		ToggleRow(new Rect(x, y, w, 28f), "非内鬼/开局/多破坏/连续破坏/关门", AmethystConfig.GPCheckSabotage);
-		y += 30f;
-		ToggleRow(new Rect(x, y, w, 28f), "远程修复/反复假修复", AmethystConfig.GPCheckRepair);
-		y += 30f;
-		ToggleRow(new Rect(x, y, w, 28f), "好友码空/格式/重复前缀", AmethystConfig.GPCheckFriend);
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "远程修复", AmethystConfig.GPCheckRemoteRepair);
+		y += step;
+		ToggleRow(new Rect(x, y, w, 28f), "狼刀无效 / 目标存活", AmethystConfig.GPCheckUnkillable);
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "反复假修复", AmethystConfig.GPCheckRepairStuck);
+		y += step;
+		ToggleRow(new Rect(x, y, w, 28f), "非内鬼击杀", AmethystConfig.GPCheckKillCrew);
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "好友码为空", AmethystConfig.GPCheckFriendEmpty);
+		y += step;
+		ToggleRow(new Rect(x, y, w, 28f), "非内鬼破坏", AmethystConfig.GPCheckSabCrew);
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "好友码格式异常", AmethystConfig.GPCheckFriendFormat);
+		y += step;
+		ToggleRow(new Rect(x, y, w, 28f), "开局保护期破坏", AmethystConfig.GPCheckSabGrace);
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "好友码重复前缀", AmethystConfig.GPCheckFriendDuplicate);
 	}
-
 	private static void DrawIdentity(Rect card)
 	{
 		DrawCard(card, "身份标识修改");
