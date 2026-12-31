@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 
 namespace AmethystExtras;
 
-[BepInPlugin("amethyst.extras", "Amethyst Extras", "0.1.2")]
+[BepInPlugin("amethyst.extras", "Amethyst Extras", "0.1.3")]
 [BepInProcess("Among Us.exe")]
 [BepInDependency("amethyst.mod", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class ExtrasPlugin : BasePlugin

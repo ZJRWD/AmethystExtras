@@ -267,6 +267,35 @@ internal static class AmethystEmergency
 		}
 	}
 
+	internal static void ForceCrewWin()
+	{
+		try
+		{
+			if (!IsHost)
+			{
+				Toast("强制结算仅房主可用", AmethystNotifyKind.Warning);
+				return;
+			}
+			if (ShipStatus.Instance == null && MeetingHud.Instance == null)
+			{
+				Toast("当前不在对局中", AmethystNotifyKind.Warning);
+				return;
+			}
+			GameManager gameManager = GameManager.Instance;
+			if (gameManager == null)
+			{
+				Toast("当前不在对局中", AmethystNotifyKind.Warning);
+				return;
+			}
+			gameManager.RpcEndGame(GameOverReason.CrewmatesByTask, false);
+			Toast("已强制结算：船员胜利", AmethystNotifyKind.Success);
+		}
+		catch (Exception ex)
+		{
+			Toast("强制结算失败: " + ex.Message, AmethystNotifyKind.Danger);
+		}
+	}
+
 	internal static void CloseMeeting()
 	{
 		try

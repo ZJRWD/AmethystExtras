@@ -305,9 +305,9 @@ internal static class ExtrasUi
 		{
 			AmethystEmergency.ForceMeeting();
 		}
-		if (SmallButton(new Rect(x + bw + 10f, y + 38f, bw, 32f), "跳过倒计时", p.Accent))
+		if (SmallButton(new Rect(x + bw + 10f, y + 38f, bw, 32f), "强制结算", p.Accent))
 		{
-			AmethystEmergency.SkipCountdown();
+			AmethystEmergency.ForceCrewWin();
 		}
 	}
 
@@ -420,10 +420,9 @@ internal static class ExtrasUi
 		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "反复假修复", AmethystConfig.GPCheckRepairStuck);
 		y += step;
 		ToggleRow(new Rect(x, y, w, 28f), "非内鬼击杀", AmethystConfig.GPCheckKillCrew);
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "开局保护期破坏", AmethystConfig.GPCheckSabGrace);
 		y += step;
 		ToggleRow(new Rect(x, y, w, 28f), "非内鬼破坏", AmethystConfig.GPCheckSabCrew);
-		y += step;
-		ToggleRow(new Rect(x, y, w, 28f), "开局保护期破坏", AmethystConfig.GPCheckSabGrace);
 		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "好友码异常", AmethystConfig.GPCheckFriend);
 	}
 	private static void DrawIdentity(Rect card)
