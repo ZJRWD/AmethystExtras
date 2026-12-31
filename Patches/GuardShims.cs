@@ -41,9 +41,6 @@ internal static class AmethystConfig
 	public static readonly Cfg<bool> GPCheckDoors = new Cfg<bool>(true);
 	public static readonly Cfg<bool> GPCheckRemoteRepair = new Cfg<bool>(true);
 	public static readonly Cfg<bool> GPCheckRepairStuck = new Cfg<bool>(true);
-	public static readonly Cfg<bool> GPCheckFriendEmpty = new Cfg<bool>(true);
-	public static readonly Cfg<bool> GPCheckFriendFormat = new Cfg<bool>(true);
-	public static readonly Cfg<bool> GPCheckFriendDuplicate = new Cfg<bool>(true);
 
 	public static readonly Cfg<bool> GPBlockSabotage = new Cfg<bool>(false);
 

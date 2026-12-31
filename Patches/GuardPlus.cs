@@ -790,7 +790,7 @@ internal static class AmethystGuardPlus
 				string text3 = string.IsNullOrEmpty(clientData.PlayerName) ? ("client " + clientData.Id) : clientData.PlayerName;
 				if (clientData.Id != net.ClientId)
 				{
-					if (!string.IsNullOrEmpty(text2) && dictionary.ContainsKey(text2) && AmethystConfig.GPCheckFriendDuplicate.Value)
+					if (!string.IsNullOrEmpty(text2) && dictionary.ContainsKey(text2))
 					{
 						FriendFlag(clientData, false, "GP_FriendDuplicate", PName(clientData), text3);
 					}
@@ -798,11 +798,11 @@ internal static class AmethystGuardPlus
 					{
 						dictionary[text2] = text3;
 					}
-					if (string.IsNullOrEmpty(text) && AmethystConfig.GPCheckFriendEmpty.Value)
+					if (string.IsNullOrEmpty(text))
 					{
 						FriendFlag(clientData, false, "GP_FriendEmpty", PName(clientData));
 					}
-					else if (!FcRx.IsMatch(text) && AmethystConfig.GPCheckFriendFormat.Value)
+					else if (!FcRx.IsMatch(text))
 					{
 						FriendFlag(clientData, false, "Notify_InvalidFC", PName(clientData));
 					}

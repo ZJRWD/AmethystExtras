@@ -318,7 +318,7 @@ internal static class ExtrasUi
 		float x = card.x + 12f;
 		float listY = card.y + 42f;
 		float listW = card.width - 24f;
-		float listH = 88f;
+		float listH = 80f;
 		Il2CppSystem.Collections.Generic.List<PlayerControl> all = PlayerControl.AllPlayerControls;
 		int count = ((all != null) ? all.Count : 0);
 		Rect view = new Rect(x, listY, listW, listH);
@@ -331,6 +331,7 @@ internal static class ExtrasUi
 		}
 		_playerScroll = Mathf.Clamp(_playerScroll, 0f, maxScroll);
 		{
+			GUI.BeginGroup(view);
 			for (int i = 0; i < count; i++)
 			{
 				PlayerControl player = all[i];
@@ -338,8 +339,8 @@ internal static class ExtrasUi
 				{
 					continue;
 				}
-				Rect row = new Rect(x, listY + (float)i * 28f - _playerScroll, listW - 10f, 26f);
-				if (row.y + row.height < listY || row.y > listY + listH)
+				Rect row = new Rect(0f, (float)i * 28f - _playerScroll, listW - 10f, 26f);
+				if (row.y + row.height < 0f || row.y > listH)
 				{
 					continue;
 				}
@@ -377,6 +378,7 @@ internal static class ExtrasUi
 					AmethystEmergency.Selected = player.PlayerId;
 				}
 			}
+			GUI.EndGroup();
 		}
 		if (contentH > listH)
 		{
@@ -418,13 +420,11 @@ internal static class ExtrasUi
 		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "反复假修复", AmethystConfig.GPCheckRepairStuck);
 		y += step;
 		ToggleRow(new Rect(x, y, w, 28f), "非内鬼击杀", AmethystConfig.GPCheckKillCrew);
-		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "好友码为空", AmethystConfig.GPCheckFriendEmpty);
 		y += step;
 		ToggleRow(new Rect(x, y, w, 28f), "非内鬼破坏", AmethystConfig.GPCheckSabCrew);
-		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "好友码格式异常", AmethystConfig.GPCheckFriendFormat);
 		y += step;
 		ToggleRow(new Rect(x, y, w, 28f), "开局保护期破坏", AmethystConfig.GPCheckSabGrace);
-		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "好友码重复前缀", AmethystConfig.GPCheckFriendDuplicate);
+		ToggleRow(new Rect(x + w + 14f, y, w, 28f), "好友码异常", AmethystConfig.GPCheckFriend);
 	}
 	private static void DrawIdentity(Rect card)
 	{
