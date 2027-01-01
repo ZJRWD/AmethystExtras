@@ -49,6 +49,7 @@ internal static class ExtrasUi
 	private static GUIStyle _small;
 
 	private static GUIStyle _row;
+	private static int _lastInputFrame = -1;
 
 	internal static void Init(ConfigEntry<float> x, ConfigEntry<float> y)
 	{
@@ -432,22 +433,33 @@ internal static class ExtrasUi
 		if (!_identityFocus)
 		{
 			_identityText = ExtrasClientVersion.DisplayText;
+			SetIme(false);
 		}
 		float rowY = card.y + 40f;
 		AmethystStyle.StrokeRounded(new Rect(card.x, card.y, card.width, card.height), A(Color.white, 0.06f), 10, 1);
 		_row.normal.textColor = p.Text;
-		GUI.Label(new Rect(card.x + 14f, rowY, 78f, 28f), "Amethyst", _row);
-		Rect field = new Rect(card.x + 96f, rowY, card.width - 96f - 70f - 56f, 28f);
-		bool hover = field.Contains(Event.current.mousePosition);
-		AmethystStyle.FillRounded(field, _identityFocus ? A(p.Window, 0.95f) : A(p.Button, 0.7f), 6);
-		AmethystStyle.StrokeRounded(field, _identityFocus ? A(p.Accent, 0.8f) : A(Color.white, 0.12f), 6, 1);
-		string shown = _identityText;
+		GUI.Label(new Rect(card.x + 14f, rowY, 42f, 28f), "Ame", _row);
+		Rect field = new Rect(card.x + 58f, rowY, card.width - 58f - 70f - 56f, 28f);
+		bool focusedNow = _identityFocus;
+		AmethystStyle.FillRounded(field, focusedNow ? A(p.Window, 0.95f) : A(p.Button, 0.7f), 6);
+		AmethystStyle.StrokeRounded(field, focusedNow ? A(p.Accent, 0.8f) : A(Color.white, 0.12f), 6, 1);
+		string composition = _identityFocus ? (Input.compositionString ?? string.Empty) : string.Empty;
+		string shown = _identityText + composition;
 		if (_identityFocus && Time.unscaledTime % 1f < 0.5f)
 		{
 			shown += "|";
 		}
 		_row.normal.textColor = Color.white;
-		GUI.Label(new Rect(field.x + 8f, field.y, field.width - 16f, field.height), shown, _row);
+		if (!string.IsNullOrEmpty(shown))
+		{
+			GUI.Label(new Rect(field.x + 8f, field.y, field.width - 16f, field.height), shown, _row);
+		}
+		else if (!_identityFocus)
+		{
+			_row.normal.textColor = A(p.Text, 0.45f);
+			GUI.Label(new Rect(field.x + 8f, field.y, field.width - 16f, field.height), "输入任意文本", _row);
+			_row.normal.textColor = p.Text;
+		}
 		if (SmallButton(new Rect(field.xMax + 6f, rowY, 46f, 28f), "粘贴", p.Accent))
 		{
 			PasteIdentity();
@@ -460,12 +472,13 @@ internal static class ExtrasUi
 				if (field.Contains(Event.current.mousePosition))
 				{
 					_identityFocus = true;
-					if (Event.current.button == 1) PasteIdentity();
+					SetIme(true);
 					Event.current.Use();
 				}
 				else if (_identityFocus)
 				{
 					_identityFocus = false;
+					SetIme(false);
 				}
 			}
 			if (_identityFocus && Event.current.type == EventType.KeyDown)
@@ -488,18 +501,44 @@ internal static class ExtrasUi
 				else if (key == KeyCode.Return || key == KeyCode.Escape)
 				{
 					_identityFocus = false;
-					Event.current.Use();
-				}
-				else if (Event.current.character != '\0' && !char.IsControl(Event.current.character))
-				{
-					if (_identityText.Length < 24)
-					{
-						_identityText += Event.current.character;
-						ExtrasClientVersion.SetCustom(_identityText);
-					}
+					SetIme(false);
 					Event.current.Use();
 				}
 			}
+		}
+		if (_identityFocus && string.IsNullOrEmpty(composition) && Time.frameCount != _lastInputFrame)
+		{
+			_lastInputFrame = Time.frameCount;
+			string typed = Input.inputString ?? string.Empty;
+			bool changed = false;
+			for (int i = 0; i < typed.Length; i++)
+			{
+				char c = typed[i];
+				if (c == '\b' || c == '\u007f' || char.IsControl(c))
+				{
+					continue;
+				}
+				if (_identityText.Length < 24)
+				{
+					_identityText += c;
+					changed = true;
+				}
+			}
+			if (changed)
+			{
+				ExtrasClientVersion.SetCustom(_identityText);
+			}
+		}
+	}
+
+	private static void SetIme(bool on)
+	{
+		try
+		{
+			Input.imeCompositionMode = on ? IMECompositionMode.On : IMECompositionMode.Auto;
+		}
+		catch
+		{
 		}
 	}
 

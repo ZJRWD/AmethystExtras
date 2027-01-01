@@ -14,7 +14,7 @@ internal static class ExtrasClientVersion
 
 	private static ConfigEntry<string> _config;
 
-	private static string _version = "thyst " + DefaultVersion;
+	private static string _version = DefaultVersion;
 	private static string _display = DefaultVersion;
 
 	private static MethodInfo _writeModList;
@@ -34,7 +34,7 @@ internal static class ExtrasClientVersion
 			text = text.Substring(0, 32);
 		}
 		_display = text;
-		_version = "thyst " + text;
+		_version = text;
 	}
 
 	internal static string DisplayText => _display;
